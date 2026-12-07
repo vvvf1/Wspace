@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星域開拓 VOYAGER - ZIPダウンローダー</title>
+<script src="https://cloudflare.com"></script>
+<style>
+  body{background:#050914;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;padding:20px;}
+  .card{background:#0f172a;border:1px solid #334155;border-radius:16px;padding:30px;max-width:460px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,0.6);}
+  h1{font-size:20px;color:#38bdf8;margin-bottom:10px;}
+  p{font-size:13px;color:#94a3b8;line-height:1.6;margin-bottom:24px;}
+  button{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:10px;padding:14px 24px;font-size:16px;font-weight:bold;cursor:pointer;width:100%;transition:0.2s;}
+  button:hover{filter:brightness(1.15);}
+  #status{margin-top:14px;font-size:12px;color:#4ade80;}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>🚀 星域開拓 VOYAGER</h1>
+    <p>下のボタンを押すと、PWAゲーム一式（6ファイル）が<br><b>voyager-pwa.zip</b> として自動ダウンロードされます。</p>
+    <button id="dl-btn">📦 ZIPファイルをダウンロード</button>
+    <div id="status"></div>
+  </div>
+
+<script>
+const FILES = {
+'index.html': `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#050914">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>星域開拓 VOYAGER - 銀河航行記</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent;}
+  body{background:#050914;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;overflow:hidden;height:100vh;display:flex;flex-direction:column;}
+  #hud{display:flex;flex-wrap:wrap;gap:5px;padding:6px 10px;background:rgba(10,16,30,0.95);border-bottom:1px solid #1e293b;z-index:10;align-items:center;}
+  .s{background:#0f172a;border:1px solid #1e293b;border-radius:6px;padding:3px 7px;min-width:68px;}
+  .s small{display:block;font-size:10px;color:#94a3b8;}
+  .s b{font-size:12px;color:#f8fafc;}
+  .s i{font-style:normal;font-size:10px;margin-left:3px;color:#4ade80;}
+  .s i.neg{color:#f87171;}
+  .s.warn{border-color:#ef4444;background:rgba(127,29,29,0.4);}
+  #main{flex:1;display:flex;position:relative;overflow:hidden;}
+  #view{flex:1;position:relative;}
+  canvas{width:100%;height:100%;display:block;touch-action:none;}
+  #top-bar{position:absolute;top:10px;left:10px;display:flex;gap:6px;z-index:5;flex-wrap:wrap;}
+  .btn{background:rgba(15,23,42,0.9);color:#e2e8f0;border:1px solid #334155;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);}
+  .btn.on{background:#0284c7;border-color:#7dd3fc;color:#fff;}
+  .btn.next{background:linear-gradient(135deg,#0284c7,#2563eb);border-color:#60a5fa;color:#fff;}
+  #nav-banner{position:absolute;bottom:10px;left:10px;background:rgba(10,16,30,0.9);border:1px solid #334155;border-radius:8px;padding:8px 12px;max-width:360px;pointer-events:none;}
+  #nav-banner h3{font-size:13px;color:#38bdf8;margin-bottom:2px;}
+  #nav-banner p{font-size:11px;color:#cbd5e1;line-height:1.4;}
+  .prog-bar{height:5px;background:#1e293b;border-radius:3px;margin-top:5px;overflow:hidden;}
+  .prog-fill{height:100%;background:#38bdf8;transition:width 0.3s;}
+  #side{width:285px;background:rgba(10,16,30,0.96);border-left:1px solid #1e293b;display:flex;flex-direction:column;z-index:10;}
+  #goals{padding:8px 10px;background:#090e1a;border-bottom:1px solid #1e293b;font-size:11px;}
+  #goals h4{color:#fbbf24;margin-bottom:3px;font-size:11px;}
+  .g-row{display:flex;justify-content:space-between;margin-bottom:2px;color:#cbd5e1;}
+  .g-row.done{color:#4ade80;text-decoration:line-through;}
+  #b-head{padding:7px 10px;font-size:12px;font-weight:bold;background:#0f172a;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;}
+  #list{flex:1;overflow-y:auto;padding:7px;display:flex;flex-direction:column;gap:5px;}
+  .m{display:flex;align-items:center;gap:8px;background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:6px;text-align:left;color:#f1f5f9;cursor:pointer;}
+  .m:disabled{opacity:0.4;cursor:not-allowed;}
+  .m.on{border-color:#38bdf8;background:#0c4a6e;}
+  .m-ico{width:34px;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:17px;background:#1e293b;flex-shrink:0;}
+  .m span{font-size:12px;font-weight:bold;display:block;}
+  .m small{font-size:10px;color:#94a3b8;display:block;line-height:1.3;}
+  #log{height:105px;overflow-y:auto;padding:7px;background:#050811;border-top:1px solid #1e293b;font-size:11px;color:#94a3b8;}
+  #log p{margin-bottom:3px;border-bottom:1px solid #0f172a;padding-bottom:2px;}
+  #modal{position:fixed;inset:0;background:rgba(2,6,23,0.85);display:none;align-items:center;justify-content:center;z-index:50;padding:12px;}
+  #box{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:14px;max-width:720px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:10px;}
+  #box h2{font-size:15px;color:#38bdf8;border-bottom:1px solid #1e293b;padding-bottom:6px;}
+  #map-wrap{width:100%;height:340px;background:#030712;border:1px solid #1e293b;border-radius:8px;overflow:hidden;}
+  #map-cv{width:100%;height:100%;cursor:pointer;}
+  #star-info{background:#1e293b;padding:10px;border-radius:8px;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .m-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+  @media(max-width:768px){
+    #main{flex-direction:column;}
+    #side{width:100%;height:42vh;border-left:none;border-top:1px solid #1e293b;}
+    #log{display:none;}
+  }
+</style>
+</head>
+<body>
+  <div id="hud"></div>
+  <div id="main">
+    <div id="view">
+      <canvas id="cv"></canvas>
+      <div id="top-bar">
+        <button class="btn on" id="btn-ext">🚀 船外デッキ</button>
+        <button class="btn" id="btn-int">🏢 船内区画</button>
+        <button class="btn" id="btn-map">🌌 全体星域マップ</button>
+        <button class="btn next" id="btn-next">翌月へ ▶</button>
+        <button class="btn" id="btn-rot">⌖ 視点を戻す</button>
+        <button class="btn" id="btn-help">❓ 遊び方</button>
+      </div>
+      <div id="nav-banner">
+        <h3 id="sec-name">母星系ソラリス</h3>
+        <p id="sec-desc">軌道停泊中</p>
+        <div class="prog-bar" id="nav-prog-wrap" style="display:none;"><div class="prog-fill" id="nav-prog"></div></div>
+      </div>
+    </div>
+    <div id="side">
+      <div id="goals">
+        <h4>🏆 船長ミッション（達成目標）</h4>
+        <div id="goal-list"></div>
+      </div>
+      <div id="b-head">
+        <span id="b-title">🚀 船外デッキ建築</span>
+        <button class="btn" id="btn-scrap" style="padding:3px 8px;font-size:11px;">🔧 解体モード</button>
+      </div>
+      <div id="list"></div>
+      <div id="log"></div>
+    </div>
+  </div>
+  <div id="modal">
+    <div id="box">
+      <h2 id="m-title"></h2>
+      <div id="m-body"></div>
+      <div class="m-btns" id="m-btns"></div>
+    </div>
+  </div>
+<script src="render.js"><\/script>
+<script src="game.js"><\/script>
+<script src="ui.js"><\/script>
+</body>
+</html>`,
+
+'render.js': `'use strict';
+const R = (() => {
+  const V = {
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+    mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  };
+  const mm = (a, b) => {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
+    return o;
+  };
+  const look = (e, t) => {
+    const f = V.norm(V.sub(t, e)), s = V.norm(V.cross(f, [0, 1, 0])), u = V.cross(s, f);
+    return new Float32Array([s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -V.dot(s, e), -V.dot(u, e), V.dot(f, e), 1]);
+  };
+  const persp = (fy, a, n, f) => {
+    const t = 1 / Math.tan(fy / 2);
+    return new Float32Array([t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]);
+  };
+  const rgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+
+  class Mesh {
+    constructor() { this.a = []; }
+    tri(p, n, c, m) { for (let i = 0; i < 3; i++) this.a.push(...p[i], ...n[i], ...c, ...m); }
+    quad(a, b, c, d, col, m) {
+      const n = V.norm(V.cross(V.sub(b, a), V.sub(d, a)));
+      this.tri([a, b, c], [n, n, n], col, m);
+      this.tri([a, c, d], [n, n, n], col, m);
+    }
+    box(x, y, z, w, h, d, hex, o = {}) {
+      const c = rgb(hex), m = [o.e || 0, o.m ?? 0.4, o.p ?? 1], b = Math.min(o.b ?? 0.02, w / 3, h / 3, d / 3), X = w / 2, Z = d / 2, Y = y + h;
+      const ring = (yy, i) => [[-X + b + i, -Z + i], [-X + i, -Z + b + i], [-X + i, Z - b - i], [-X + b + i, Z - i], [X - b - i, Z - i], [X - i, Z - b - i], [X - i, -Z + b + i], [X - b - i, -Z + i]].map(q => [x + q[0], yy, z + q[1]]);
+      const L = [ring(y, 0), ring(Y - b, 0), ring(Y, b)];
+      for (let k = 0; k < 2; k++) for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; this.quad(L[k][i], L[k][j], L[k + 1][j], L[k + 1][i], c, m); }
+      for (let i = 1; i < 7; i++) this.tri([L[2][0], L[2][i], L[2][i + 1]], [[0, 1, 0], [0, 1, 0], [0, 1, 0]], c, m);
+    }
+    lathe(x, z, prof, n, hex, o = {}) {
+コードは注意してご使用ください。
+const c = rgb(hex), m = [o.e || 0, o.m ?? 0.5, o.p ?? 1], smooth = n >= 12;
+const P = (r, y, a) => [x + Math.cos(a) * r, y, z - Math.sin(a) * r];
+for (let k = 0; k < prof.length - 1; k++) {
+const [r0, y0] = prof[k], [r1, y1] = prof[k + 1], dr = r1 - r0, dy = y1 - y0, l = Math.hypot(dr, dy) || 1;
+for (let i = 0; i < n; i++) {
+const a = i / n * 6.28318 + (o.rot || 0), b = (i + 1) / n * 6.28318 + (o.rot || 0);
+const N = t => V.norm([Math.cos(t) * dy / l, -dr / l, -Math.sin(t) * dy / l]);
+const na = smooth ? N(a) : N((a + b) / 2), nb = smooth ? N(b) : na;
+const p = [P(r0, y0, a), P(r0, y0, b), P(r1, y1, b), P(r1, y1, a)];
+this.tri([p[0], p[1], p[2]], [na, nb, nb], c, m);
+this.tri([p[0], p[2], p[3]], [na, nb, na], c, m);
+}
+}
+}
+cyl(x, y, z, r, h, hex, o = {}, n = 20) {
+const b = Math.min(0.02, r / 3, h / 3);
+this.lathe(x, z, [[0, y], [r, y], [r, y + h - b], [r - b, y + h], [0, y + h]], n, hex, o);
+}
+dome(x, y, z, r, hex, o = {}) {
+const p = [];
+for (let i = 0; i <= 7; i++) { const a = i / 7 * 1.5708; p.push([Math.cos(a) * r, y + Math.sin(a) * r * (o.s || 1)]); }
+this.lathe(x, z, p, 24, hex, { p: 0, m: 0.9, ...o });
+}
+beam(a, b, r, hex, o = {}) {
+const c = rgb(hex), m = [o.e || 0, o.m ?? 0.6, 0], f = V.norm(V.sub(b, a)), s = V.mul(V.norm(V.cross(f, Math.abs(f[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), r), u = V.mul(V.norm(V.cross(s, f)), r);
+const q = p => [V.add(p, s), V.add(p, u), V.sub(p, s), V.sub(p, u)], A = q(a), B = q(b);
+for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; this.quad(A[i], A[j], B[j], B[i], c, m); }
+this.quad(B[0], B[1], B[2], B[3], c, m);
+}
+lamp(x, y, z, s, hex, e = 1.6) { this.box(x, y, z, s, s, s, hex, { e, p: 0, b: 0 }); }
+}
+const HULL = '#8d99a8', DARK = '#333b49', WHITE = '#d5dbe3', WARM = '#ffc872', CYAN = '#5fe3ff';
+function pad(M, x, z, col) {
+M.box(x, 0, z, 0.86, 0.06, 0.86, DARK, { b: 0.02 });
+for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) M.lamp(x + a * 0.37, 0.06, z + b * 0.37, 0.025, col, 1.4);
+}
+const BUILD = {
+solar(M, x, z) {
+pad(M, x, z, '#5aa2ff'); M.cyl(x, 0.06, z, 0.07, 0.22, HULL); M.beam([x, 0.28, z - 0.32], [x, 0.28, z + 0.32], 0.018, HULL);
+for (const o of [-0.2, 0.2]) {
+const A = [x - 0.38, 0.24, z + o + 0.15], B = [x + 0.38, 0.24, z + o + 0.15], C = [x + 0.38, 0.42, z + o - 0.14], D = [x - 0.38, 0.42, z + o - 0.14];
+M.quad(A, B, C, D, rgb('#12346e'), [0, 0.95, 0]);
+}
+},
+turret(M, x, z) { pad(M, x, z, '#ff5d5d'); M.cyl(x, 0.06, z, 0.32, 0.12, HULL, {}, 8); M.cyl(x, 0.18, z, 0.2, 0.1, DARK); },
+laser(M, x, z) {
+pad(M, x, z, '#ffb020'); M.cyl(x, 0.06, z, 0.28, 0.2, '#a8701f', {}, 6);
+M.beam([x, 0.26, z], [x, 0.72, z], 0.04, '#ff9a2a', { e: 1.5 });
+M.lamp(x, 0.75, z, 0.08, '#ffd23f', 2.2);
+},
+shield(M, x, z) {
+pad(M, x, z, CYAN); M.lathe(x, z, [[0.3, 0.06], [0.16, 0.3], [0.08, 0.85], [0, 0.92]], 6, HULL);
+M.dome(x, 0.95, z, 0.09, CYAN, { e: 1.8 });
+},
+thruster(M, x, z) {
+pad(M, x, z, '#38bdf8'); M.cyl(x, 0.06, z, 0.32, 0.24, DARK, {}, 12);
+M.cyl(x, 0.3, z, 0.22, 0.12, CYAN, { e: 2.0, p: 0 }, 12);
+},
+hab(M, x, z) {
+pad(M, x, z, WARM); M.box(x, 0.06, z, 0.72, 0.22, 0.72, WHITE);
+M.box(x, 0.28, z, 0.52, 0.16, 0.52, HULL);
+M.box(x, 0.16, z + 0.365, 0.4, 0.06, 0.01, WARM, { e: 1.2, p: 0 });
+},
+farm(M, x, z) {
+pad(M, x, z, '#6dff9a');
+for (const o of [-0.22, 0, 0.22]) { M.box(x, 0.06, z + o, 0.72, 0.08, 0.16, HULL); M.box(x, 0.14, z + o, 0.66, 0.03, 0.12, '#3fae4a', { m: 0.1 }); }
+},
+o2(M, x, z) {
+pad(M, x, z, CYAN);
+for (const [a, b] of [[-0.16, 0.15], [0.16, -0.15]]) { M.cyl(x + a, 0.06, z + b, 0.14, 0.48, WHITE); M.cyl(x + a, 0.35, z + b, 0.145, 0.04, CYAN, { e: 1.2, p: 0 }); }
+},
+lab(M, x, z) {
+pad(M, x, z, '#ff7bf2'); M.cyl(x, 0.06, z, 0.36, 0.15, WHITE, {}, 8);
+M.dome(x, 0.21, z, 0.26, '#7c3f9c', { e: 0.3, m: 1 }); M.lamp(x, 0.52, z, 0.06, '#ff9cf5', 2);
+},
+med(M, x, z) {
+pad(M, x, z, '#ff8f9f'); M.box(x, 0.06, z, 0.68, 0.28, 0.6, '#e8ecf2');
+M.box(x, 0.35, z, 0.26, 0.02, 0.08, '#e52b3a', { e: 1, p: 0 }); M.box(x, 0.35, z, 0.08, 0.02, 0.26, '#e52b3a', { e: 1, p: 0 });
+},
+bridge(M, x, z) {
+M.cyl(x, 0, z, 0.45, 0.18, HULL, {}, 8); M.dome(x, 0.18, z, 0.34, '#2f7fb5', { e: 0.35, m: 1 });
+M.beam([x, 0.52, z], [x, 0.95, z], 0.015, WHITE); M.lamp(x, 0.95, z, 0.05, CYAN, 2.2);
+}
+};
+function buildExteriorHull(M, SIZE, MID) {
+M.box(0, -0.28, 0, 5.6, 0.24, 5.6, '#4b5463', { b: 0.1 });
+for (let i = 0; i < SIZE; i++) for (let j = 0; j < SIZE; j++) M.box(i - MID, -0.04, j - MID, 0.94, 0.04, 0.94, (i + j) % 2 ? '#3b4454' : '#465062', { b: 0.01 });
+M.lathe(0, -3.6, [[0.1, -0.25], [1.4, -0.25], [2.4, -0.05], [0, 0.15]], 4, '#6d7889', { rot: 0.785 });
+M.lamp(0, 0.05, -4.3, 0.12, CYAN, 2.2);
+for (const side of [-1, 1]) {
+M.beam([side * 2.8, -0.15, 0], [side * 5.6, -0.15, 0], 0.12, '#59636f');
+M.box(side * 4.4, -0.12, 0.4, 2.4, 0.04, 1.4, '#153b75', { m: 0.9 });
+M.box(side * 4.4, -0.12, -0.4, 2.4, 0.04, 1.4, '#153b75', { m: 0.9 });
+M.lamp(side * 5.65, -0.12, 0, 0.1, '#ff5151', 2.0);
+}
+M.lathe(0, 0, [[0.18, -3.6], [0.6, -3.0], [1.4, -1.8], [2.1, -0.9], [2.6, -0.28]], 32, '#2d4c63');
+M.dome(0, -3.7, 0, 0.24, CYAN, { e: 2.8 });
+for (const ox of [-1.4, 0, 1.4]) M.cyl(ox, -0.24, 3.1, 0.36, 0.4, DARK, {}, 16);
+}
+function buildInteriorHull(M, SIZE, MID) {
+M.box(0, -0.15, 0, 6.2, 0.12, 6.2, '#1e293b', { b: 0.02 });
+for (let i = 0; i < SIZE; i++) for (let j = 0; j < SIZE; j++) M.box(i - MID, -0.04, j - MID, 0.95, 0.04, 0.95, (i + j) % 2 ? '#293548' : '#334155', { b: 0.01 });
+for (const s of [-1, 1]) {
+M.box(0, 0, s * 3.05, 6.2, 0.55, 0.16, '#475569'); M.box(0, 0.45, s * 2.96, 5.8, 0.04, 0.02, CYAN, { e: 1.4, p: 0 });
+M.box(s * 3.05, 0, 0, 0.16, 0.55, 6.2, '#475569'); M.box(s * 2.96, 0.45, 0, 0.02, 0.04, 5.8, WARM, { e: 1.2, p: 0 });
+}
+M.cyl(0, 0, 0, 0.42, 0.35, '#0f172a', {}, 8); M.cyl(0, 0.35, 0, 0.3, 0.25, CYAN, { e: 1.6, p: 0 }, 16);
+}
+const VS = `#version 300 es
+layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 c;layout(location=3)in vec3 m;
+uniform mat4 vp;out vec3 P,N,C,M;void main(){P=p;N=n;C=c;M=m;gl_Position=vpvec4(p,1);}`;
+const FS = `#version 300 es
+precision highp float;in vec3 P,N,C,M;out vec4 o;uniform vec3 eye,sun,tint;
+void main(){
+vec3 n=normalize(N),v=normalize(eye-P),col=pow(C,vec3(2.2));
+if(M.x>0.){o=vec4(colM.x1.6+col.15,1);return;}
+float d=max(dot(n,sun),0.);vec3 hv=normalize(sun+v);float sp=pow(max(dot(n,hv),0.),mix(12.,80.,M.y))M.y;
+vec3 amb=tint0.25+vec3(0.12,0.14,0.2);vec3 res=col*(amb+dvec3(1.3,1.2,1.05))+spvec3(1.1,1.0,0.9);
+o=vec4(pow(clamp(res,0.,1.),vec3(1./2.2)),1);
+}`;
+const QV = `#version 300 es
+out vec2 u;void main(){u=vec2(gl_VertexID&1,gl_VertexID>>1)2.;gl_Position=vec4(u2.-1.,0,1);}`;
+const SKY = `#version 300 es
+precision highp float;in vec2 u;out vec4 o;uniform float asp,yaw,time;uniform vec3 pCol;uniform int isInt,inFlight;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))43758.5453);}
+void main(){
+if(isInt==1){o=vec4(0.03,0.05,0.09,1);return;}
+vec2 q=vec2(u.xasp,u.y);float scroll=inFlight==1?time0.45:0.0;vec2 w=q+vec2(yaw.25,scroll);vec3 c=vec3(.004,.008,.02);
+for(float s=75.;s<300.;s*=1.8){
+vec2 st=ws;if(inFlight==1)st.y=0.35;vec2 g=floor(st),f=fract(st)-.5;float r=h(g+s);
+if(r>.975)c+=vec3(.8,.88,1.)smoothstep(.25,0.,length(f))(r-.975)75.;
+}
+if(inFlight==0){
+vec2 d=q-vec2(0.32asp,0.22);float rad=0.52,l=length(d);
+if(l<rad){vec3 N=vec3(d/rad,sqrt(1.-ll/(radrad)));float L=max(dot(N,normalize(vec3(-.6,.5,.5))),0.05);c=pColL + pCol0.2*pow(1.-N.z,2.5);}
+}
+o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1);
+}`;
+let cv, gl, pr = {}, W = 0, H = 0, vaoS, vaoD, statBuf, dynBuf, nStat = 0, lastKey = '';
+const cam = { yaw: 0.78, pitch: 0.65, zoom: 1.0 };
+function mkProg(v, f) {
+const p = gl.createProgram();
+for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) {
+const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); gl.attachShader(p, sh);
+}
+gl.linkProgram(p);
+const u = {};
+for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
+return { p, u };
+}
+function mkVao() {
+const v = gl.createVertexArray(), b = gl.createBuffer();
+gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 48, i * 12); }
+return [v, b];
+}
+function init(canvas) {
+cv = canvas; gl = cv.getContext('webgl2', { antialias: true });
+if (!gl) return false;
+pr = { main: mkProg(VS, FS), sky: mkProg(QV, SKY) };
+[vaoS, statBuf] = mkVao(); [vaoD, dynBuf] = mkVao();
+return true;
+}
+function size(w, h) { if (w !== W || h !== H) { W = w; H = h; cv.width = w; cv.height = h; } }
+function camera() {
+const asp = W / H, fy = 0.62, t = [0, -0.2, 0];
+const dist = Math.max(11.5, 12.5 / asp) / cam.zoom;
+const e = [Math.sin(cam.yaw) * Math.cos(cam.pitch) * dist, t[1] + Math.sin(cam.pitch) * dist, Math.cos(cam.yaw) * Math.cos(cam.pitch) * dist];
+return { e, t, vp: mm(persp(fy, asp, 0.5, 100), look(e, t)), fy, asp };
+}
+function pick(nx, ny) {
+const c = camera(), f = V.norm(V.sub(c.t, c.e)), s = V.norm(V.cross(f, [0, 1, 0])), u = V.cross(s, f), k = Math.tan(c.fy / 2);
+const d = V.add(f, V.add(V.mul(s, (nx * 2 - 1) * k * c.asp), V.mul(u, (1 - ny * 2) * k)));
+if (d[1] > -1e-4) return null;
+const a = (0.05 - c.e[1]) / d[1];
+return [c.e[0] + d[0] * a, c.e[2] + d[2] * a];
+}
+function draw(g, t, mark) {
+const grid = g.viewMode === 'ext' ? g.extGrid : g.intGrid;
+const key = g.viewMode + ':' + grid.join(',');
+if (key !== lastKey) {
+lastKey = key;
+const M = new Mesh();
+if (g.viewMode === 'ext') { buildExteriorHull(M, SIZE, MID); BUILD.bridge(M, 0, 0); }
+else { buildInteriorHull(M, SIZE, MID); }
+grid.forEach((k, i) => {
+if (!k) return;
+const x = (i % SIZE) - MID, z = Math.floor(i / SIZE) - MID;
+if (x === 0 && z === 0) return;
+BUILD[k](M, x, z);
+});
+gl.bindBuffer(gl.ARRAY_BUFFER, statBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M.a), gl.STATIC_DRAW);
+nStat = M.a.length / 12;
+}
+const D = new Mesh(), inFlight = !!g.travel;
+if (g.viewMode === 'ext') {
+const len = inFlight ? 0.65 + 0.15 * Math.sin(t * 25) : 0.15;
+for (const ox of [-1.4, 0, 1.4]) D.beam([ox, -0.15, 3.3], [ox, -0.15, 3.3 + len], inFlight ? 0.22 : 0.14, '#38bdf8', { e: inFlight ? 3.2 : 1.5 });
+}
+grid.forEach((k, i) => {
+const x = (i % SIZE) - MID, z = Math.floor(i / SIZE) - MID;
+if (x === 0 && z === 0) return;
+if (k === 'turret') {
+const a = t * 0.8 + i, c = Math.cos(a), s = Math.sin(a);
+D.dome(x, 0.28, z, 0.16, '#a5323a', { m: 0.8 }); D.beam([x, 0.35, z], [x + c * 0.42, 0.42, z + s * 0.42], 0.025, '#cbd5e1');
+}
+if (mark === 'build' && !k) {
+for (const s of [-1, 1]) {
+D.box(x + s * 0.4, 0.01, z, 0.03, 0.015, 0.82, '#38bdf8', { e: 1.2 + 0.4 * Math.sin(t * 5), p: 0 });
+D.box(x, 0.01, z + s * 0.4, 0.82, 0.015, 0.03, '#38bdf8', { e: 1.2 + 0.4 * Math.sin(t * 5), p: 0 });
+}
+} else if (mark === 'scrap' && k) D.lamp(x, 0.9 + 0.08 * Math.sin(t * 5), z, 0.12, '#ef4444', 2.2);
+});
+gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(D.a), gl.DYNAMIC_DRAW);
+const nDyn = D.a.length / 12;
+gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.useProgram(pr.sky.p);
+gl.uniform1f(pr.sky.u.asp, W / H); gl.uniform1f(pr.sky.u.yaw, cam.yaw); gl.uniform1f(pr.sky.u.time, t);
+const star = g.stars[g.currentStar];
+gl.uniform3fv(pr.sky.u.pCol, rgb(star.color)); gl.uniform1i(pr.sky.u.isInt, g.viewMode === 'int' ? 1 : 0);
+gl.uniform1i(pr.sky.u.inFlight, inFlight ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
+const c = camera(), u = pr.main.u;
+gl.useProgram(pr.main.p); gl.uniformMatrix4fv(u.vp, false, c.vp); gl.uniform3fv(u.eye, c.e);
+gl.uniform3fv(u.sun, V.norm([0.6, 0.9, 0.4])); gl.uniform3fv(u.tint, inFlight ? [0.1, 0.15, 0.25] : rgb(star.color));
+gl.bindVertexArray(vaoS); gl.drawArrays(gl.TRIANGLES, 0, nStat);
+gl.bindVertexArray(vaoD); gl.drawArrays(gl.TRIANGLES, 0, nDyn);
+gl.bindVertexArray(null);
+}
+return { init, size, draw, pick, cam };
+})();`,
+'game.js': 'use strict'; const SIZE = 5, MID = 2; const MODS = { solar:    { mode:'ext', n:'ソーラー翼パネル',     icon:'☀️', cost:40, ore:10, pw:8,  up:1, d:'太陽光から電力を生み出す' }, laser:    { mode:'ext', n:'小惑星採掘レーザー',   icon:'⛏️', cost:60, ore:15, pw:-4, up:2, d:'停泊中の星系から鉱石を採掘' }, turret:   { mode:'ext', n:'防衛パルス砲台',       icon:'🔫', cost:80, ore:25, pw:-3, up:3, d:'航行中・停泊中の襲撃被害を軽減' }, shield:   { mode:'ext', n:'偏向シールド発生器',   icon:'🛡️', cost:100,ore:30, pw:-6, up:4, d:'船体耐久を毎月自動修復' }, thruster: { mode:'ext', n:'イオン推進ブースター', icon:'🔥', cost:90, ore:20, pw:-4, up:2, d:'星系間の航行月数（所要時間）を短縮' }, hab:      { mode:'int', n:'乗組員居住区画',       icon:'🛏️', cost:50, ore:15, pw:-2, up:2, d:'定員+15、資金収入が増加' }, farm:     { mode:'int', n:'LED水耕栽培室',        icon:'🌿', cost:55, ore:10, pw:-3, up:2, d:'長距離航行に必須の食料を生産' }, o2:       { mode:'int', n:'酸素循環リアクター',   icon:'🫧', cost:50, ore:15, pw:-3, up:2, d:'乗組員に必要な酸素を供給' }, lab:      { mode:'int', n:'異星文明ラボ',         icon:'🔬', cost:85, ore:20, pw:-5, up:4, d:'停泊中の星系を調査し研究Pt獲得' }, med:      { mode:'int', n:'艦内メディカルベイ',   icon:'🏥', cost:70, ore:15, pw:-2, up:3, d:'乗組員の健康維持と人口増加促進' } }; const STAR_TYPES = [ { type:'岩石鉱物惑星', color:'#c28554', oreMul:2.2, rpMul:0.8, danger:1, desc:'重金属が豊富。停泊中の採掘効率2.2倍' }, { type:'海洋生命惑星', color:'#38bdf8', oreMul:0.8, rpMul:1.8, danger:1, desc:'未知の生態系が存在。研究1.8倍・食料+4/月' }, { type:'灼熱ガス巨星', color:'#f97316', oreMul:1.6, rpMul:1.6, danger:3, desc:'高エネルギー嵐が吹き荒れる危険宙域' }, { type:'氷結辺境惑星', color:'#93c5fd', oreMul:1.3, rpMul:1.3, danger:2, desc:'希少な氷資源が眠る静かな星域' }, { type:'古代遺跡星系', color:'#c084fc', oreMul:0.6, rpMul:2.6, danger:2, desc:'謎の構造物が浮遊。停泊中の研究効率2.6倍' } ]; function generateStars(count = 26) { const stars = [{ id: 0, name: '母星系ソラリス', x: 55, y: 285, dist: 0, type: '安全宙域', color: '#60a5fa', oreMul: 1.0, rpMul: 1.0, danger: 0, desc: '人類の出発点。安定した環境で長期航行の準備を整えよう。', visited: true }]; const prefixes = ['ケプラー', 'プロキシマ', 'トラピスト', 'ベガ', 'アルタイル', 'シリウス', 'オリオン', 'アンドロメダ', 'カシオペア', 'シグナス']; for (let i = 1; i < count; i++) { const t = STAR_TYPES[i % STAR_TYPES.length]; const x = 85 + (i / count) * 570 + (Math.sin(i * 7.3) * 28); const y = 45 + ((i * 97) % 255); const dist = Math.round(Math.hypot(x - 55, y - 285) / 6.0); stars.push({ id: i, name: \${prefixes[i % prefixes.length]}-${100 + i * 7}`, x, y, dist, ...t, visited: false });
+}
+return stars;
+}
+function newGame() {
+const state = {
+turn: 1, viewMode: 'ext', money: 280, ore: 90, food: 80, o2: 80, pop: 15, hull: 100, rp: 0, maxDist: 0,
+currentStar: 0, travel: null, stars: generateStars(26),
+extGrid: Array(SIZE * SIZE).fill(null), intGrid: Array(SIZE * SIZE).fill(null), over: null,
+log: ['🚀 艦長、航行準備が整いました。船内外に設備を建て、星域マップから目的地へ出航しましょう！']
+};
+state.extGrid[7] = 'solar'; state.intGrid[7] = 'hab'; state.intGrid[11] = 'farm'; state.intGrid[13] = 'o2';
+return state;
+}
+function countMod(g, key) { return [...g.extGrid, ...g.intGrid].filter(k => k === key).length; }
+function calcTravelMonths(g, fromId, toId) {
+const a = g.stars[fromId], b = g.stars[toId];
+const lightYears = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 6.0));
+const speed = 8 + countMod(g, 'thruster') * 3;
+return { lightYears, months: Math.max(1, Math.ceil(lightYears / speed)) };
+}
+function forecast(g) {
+let pwMake = 6, pwUse = 0, upKeep = 0;
+[...g.extGrid, ...g.intGrid].forEach(k => { if (!k) return; const m = MODS[k]; if (m.pw > 0) pwMake += m.pw; else pwUse -= m.pw; upKeep += m.up; });
+const cap = 15 + countMod(g, 'hab') * 15, eff = pwUse > pwMake ? 0.5 : 1.0, inFlight = !!g.travel, star = g.stars[g.currentStar];
+const dMoney = Math.round((g.pop * 1.4 - upKeep) * eff);
+const dOre = inFlight ? Math.round(1 * eff) : Math.round((4 + countMod(g, 'laser') * 6) * star.oreMul * eff);
+const dFood = Math.round((countMod(g, 'farm') * 9 - g.pop * 0.4) * eff) + (!inFlight && star.type === '海洋生命惑星' ? 4 : 0);
+const dO2 = Math.round((countMod(g, 'o2') * 9 - g.pop * 0.4) * eff);
+const dRp = inFlight ? Math.round(countMod(g, 'lab') * 2 * eff) : Math.round((2 + countMod(g, 'lab') * 7) * star.rpMul * eff);
+return { pwMake, pwUse, cap, eff, dMoney, dOre, dFood, dO2, dRp };
+}
+function startVoyage(g, targetStarId) {
+if (g.travel || targetStarId === g.currentStar || g.over) return false;
+const { lightYears, months } = calcTravelMonths(g, g.currentStar, targetStarId);
+g.travel = { from: g.currentStar, to: targetStarId, elapsed: 0, totalMonths: months };
+g.log.unshift(`🧭 「${g.stars[targetStarId].name}」（距離 ${lightYears}光年）へ出航！到着まで ${months}ヶ月かかります。`);
+return true;
+}
+function nextTurn(g) {
+if (g.over) return;
+const f = forecast(g);
+g.turn++; g.money += f.dMoney; g.ore += f.dOre; g.food = Math.max(0, g.food + f.dFood); g.o2 = Math.max(0, g.o2 + f.dO2); g.rp += f.dRp;
+if (g.food > 8 && g.o2 > 8 && g.pop < f.cap) g.pop += 1 + (countMod(g, 'med') > 0 ? 1 : 0);
+else if (g.food === 0 || g.o2 === 0) { g.pop = Math.max(0, g.pop - 2); g.log.unshift('⚠️ 食料または酸素が枯渇し、乗組員が犠牲になりました！'); }
+const shieldCnt = countMod(g, 'shield');
+if (shieldCnt > 0 && g.hull < 100) g.hull = Math.min(100, g.hull + shieldCnt * 5);
+const turretCnt = countMod(g, 'turret');
+if (g.travel) {
+g.travel.elapsed++;
+const dest = g.stars[g.travel.to];
+if (Math.random() < 0.22) {
+if (Math.random() < 0.5) { const dmg = Math.max(2, 10 - turretCnt * 3); g.hull = Math.max(0, g.hull - dmg); g.log.unshift(`☄️ 航行中に小惑星帯を通過！船体耐久 -${dmg}`); }
+else { g.rp += 12; g.log.unshift('🔭 深宇宙で未知の信号源を観測！研究Pt +12'); }
+}
+if (g.travel.elapsed >= g.travel.totalMonths) {
+g.currentStar = g.travel.to; g.travel = null; dest.visited = true;
+if (dest.dist > g.maxDist) g.maxDist = dest.dist;
+g.log.unshift(`🎉 目的地「${dest.name}（${dest.type}）」の軌道に到着しました！`);
+} else g.log.unshift(`🚀 ${dest.name}へ向けて航行中…（残り ${g.travel.totalMonths - g.travel.elapsed}ヶ月）`);
+} else {
+const star = g.stars[g.currentStar], netDanger = Math.max(0, star.danger - turretCnt);
+if (netDanger > 0 && Math.random() < netDanger * 0.25) {
+const dmg = netDanger * 8; g.hull = Math.max(0, g.hull - dmg);
+g.log.unshift(`💥 ${star.name}の過酷環境/海賊襲撃により船体耐久 -${dmg}！（砲台で軽減可能）`);
+} else g.log.unshift(`📅 ${g.turn}ヶ月目（${star.name}停泊）：資金${f.dMoney >= 0 ? '+' : ''}${f.dMoney}, 鉱石+${f.dOre}, 研究+${f.dRp}`);
+}
+if (g.pop <= 0) g.over = { win: false, msg: '乗組員が全員いなくなり、宇宙船は漂流船となりました。' };
+else if (g.hull <= 0) g.over = { win: false, msg: '船体耐久が0になり、宇宙船が崩壊しました。' };
+else if (g.money < -200) g.over = { win: false, msg: '深刻な資金破綻により航行継続が不可能になりました。' };
+if (g.log.length > 35) g.log.length = 35;
+}`,
+'ui.js': `'use strict';
+const $ = id => document.getElementById(id);
+const SAVE_KEY = 'voyager-save-v1';
+let g = null;
+try { const saved = JSON.parse(localStorage.getItem(SAVE_KEY)); if (saved && saved.extGrid && saved.intGrid) g = saved; } catch (e) {}
+const isFirst = !g; if (!g) g = newGame();
+const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(g)); } catch (e) {} };
+let selMod = null, scrapMode = false, selectedMapStar = g.currentStar;
+function ask(title, html, btns) {
+$('m-title').textContent = title; $('m-body').innerHTML = html; $('m-btns').innerHTML = '';
+btns.forEach(([label, fn, disabled]) => {
+const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.disabled = !!disabled;
+b.onclick = () => { $('modal').style.display = 'none'; if (fn) fn(); }; $('m-btns').appendChild(b);
+});
+$('modal').style.display = 'flex';
+}
+function showHelp() {
+ask('星域開拓 VOYAGER ― 遊び方',
+`
+■ 宇宙船の船長として銀河を開拓しよう！
+• 船外デッキ / 船内区画：上部のボタンで船の外側と内側を切り替え、それぞれ異なる施設を建築できます。
+• 距離に応じた月ターン航行：「全体星域マップ」から目的地を選ぶと、距離に応じた所要月数をかけて航行します。
+• 船内自給自足がカギ：長距離航行の間は惑星での採掘ができません。食料と酸素を船内で自給できるようにしてから遠出しよう！
+• イオン推進ブースター：船外に建てると航行速度が上がり、遠い星への所要月数が短縮されます。
+`,
+[['閉じる'], ['最初からやり直す', () => { g = newGame(); selMod = null; scrapMode = false; update(); }]]
+);
+}
+function openStarMap() {
+selectedMapStar = g.travel ? g.travel.to : g.currentStar;
+$('m-title').textContent = '🌌 全体星域マップ（目的地を選択して航行計画を策定）';
+$('m-body').innerHTML = '';
+$('m-btns').innerHTML = '閉じる';
+$('modal').style.display = 'flex'; renderStarMap();
+}
+function renderStarMap() {
+const mc = $('map-cv'); if (!mc) return;
+const ctx = mc.getContext('2d'); ctx.fillStyle = '#030712'; ctx.fillRect(0, 0, mc.width, mc.height);
+ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)'; ctx.lineWidth = 1;
+for (let i = 0; i < g.stars.length; i++) for (let j = i + 1; j < g.stars.length; j++) {
+if (Math.hypot(g.stars[i].x - g.stars[j].x, g.stars[i].y - g.stars[j].y) < 130) {
+ctx.beginPath(); ctx.moveTo(g.stars[i].x, g.stars[i].y); ctx.lineTo(g.stars[j].x, g.stars[j].y); ctx.stroke();
+}
+}
+if (g.travel) {
+const a = g.stars[g.travel.from], b = g.stars[g.travel.to], ratio = g.travel.elapsed / g.travel.totalMonths;
+const sx = a.x + (b.x - a.x) * ratio, sy = a.y + (b.y - a.y) * ratio;
+ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('🚀 航行中', sx + 8, sy - 6);
+}
+g.stars.forEach(st => {
+const isCur = !g.travel && st.id === g.currentStar, isSel = st.id === selectedMapStar;
+ctx.beginPath(); ctx.arc(st.x, st.y, isCur ? 8 : 6, 0, Math.PI * 2); ctx.fillStyle = st.color; ctx.fill();
+if (isCur || isSel) { ctx.strokeStyle = isCur ? '#4ade80' : '#fbbf24'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(st.x, st.y, 12, 0, Math.PI * 2); ctx.stroke(); }
+ctx.fillStyle = st.visited ? '#e2e8f0' : '#94a3b8'; ctx.font = '10px sans-serif'; ctx.fillText(st.name, st.x + 10, st.y + 4);
+});
+const target = g.stars[selectedMapStar], { lightYears, months } = calcTravelMonths(g, g.currentStar, target.id
+);
+let actionHtml = '';
+if (g.travel) actionHtml = `🚀 ${g.stars[g.travel.to].name}へ航行中（残り ${g.travel.totalMonths - g.travel.elapsed}ヶ月）`;
+else if (target.id === g.currentStar) actionHtml = '📍 現在軌道停泊中';
+else actionHtml = `🧭 出航する（距離 ${lightYears}光年 / 所要 ${months}ヶ月）`;
+$('star-info').innerHTML = `${target.name}（${target.type}）母星からの距離: ${target.dist}光年 ｜ 危険度: ${'★'.repeat(target.danger)}${'☆'.repeat(3 - target.danger)}${target.desc}${actionHtml}`;
+const departBtn = $('btn-depart');
+if (departBtn) departBtn.onclick = () => { startVoyage(g, target.id); $('modal').style.display = 'none'; update(); };
+mc.onclick = e => {
+const r = mc.getBoundingClientRect(), mx = (e.clientX - r.left) * (mc.width / r.width), my = (e.clientY - r.top) * (mc.height / r.height);
+let best = null, minD = 25;
+g.stars.forEach(st => { const d = Math.hypot(st.x - mx, st.y - my); if (d < minD) { minD = d; best = st.id; } });
+if (best !== null) { selectedMapStar = best; renderStarMap(); }
+};
+}
+function update() {
+const f = forecast(g), d = v => `${v >= 0 ? '+' : ''}${v}`;
+const box = (n, v, ex = '', w = false) => `${n}${v}${ex}`;
+const yr = Math.floor((g.turn - 1) / 12) + 1, mo = ((g.turn - 1) % 12) + 1;
+$('hud').innerHTML = box('経過', `${yr}年${mo}月`) + box('💰資金', g.money, d(f.dMoney), g.money < 0) + box('⛏鉱石', g.ore, d(f.dOre)) +
+box('⚡電力', `${f.pwUse}/${f.pwMake}`, '', f.pwUse > f.pwMake) + box('🌿食料', g.food, d(f.dFood), g.food + f.dFood < 0) +
+box('🫧酸素', g.o2, d(f.dO2), g.o2 + f.dO2 < 0) + box('👥人口', `${g.pop}/${f.cap}`, '', g.pop > f.cap) +
+box('🛡耐久', `${g.hull}%`, '', g.hull < 30) + box('🔬研究', g.rp, d(f.dRp));
+if (g.travel) {
+const dest = g.stars[g.travel.to], rem = g.travel.totalMonths - g.travel.elapsed, pct = Math.round((g.travel.elapsed / g.travel.totalMonths) * 100);
+$('sec-name').textContent = `🚀 航行中 ➔ ${dest.name}（${dest.type}）`;
+$('sec-desc').textContent = `到着まで残り ${rem}ヶ月（経過 ${g.travel.elapsed}/${g.travel.totalMonths}ヶ月）※航行中は惑星採掘不可`;
+('nav-prog-wrap').style.display = 'block'; ('nav-prog').style.width = `${pct}%`;
+} else {
+const st = g.stars[g.currentStar];
+$('sec-name').textContent = `📍 ${st.name}（${st.type} / 距離 ${st.dist}光年）`;
+\((^{\prime }sec-desc^{\prime }).textContent=\`{軌}道停泊中\$st.desc\`{;}\)('nav-prog-wrap').style.display = 'none';
+}
+const goals = [
+{ text: '銀河辺境（距離80光年）へ到達', done: g.maxDist >= 80, val: `${g.maxDist}/80光年` },
+{ text: '船内居住人口 60人を達成', done: g.pop >= 60, val: `${g.pop}/60人` },
+{ text: '異星文明研究 350Pt を完了', done: g.rp >= 350, val: `${g.rp}/350Pt` }
+];
+$('goal-list').innerHTML = goals.map(gl => `${gl.done ? '✅' : '⬜'} ${gl.text}${gl.val}`).join('');
+$('btn-ext').className = 'btn' + (g.viewMode === 'ext' ? ' on' : '');
+\(('btn-int').className = 'btn' + (g.viewMode === 'int' ? ' on' : '');\)('b-title').textContent = g.viewMode === 'ext' ? '🚀 船外デッキ建築' : '🏢 船内区画建築';
+$('btn-scrap').className = 'btn' + (scrapMode ? ' on' : '');
+$('list').innerHTML = '';
+Object.entries(MODS).filter(([, m]) => m.mode === g.viewMode).forEach(([k, m]) => {
+const b = document.createElement('button'); b.className = 'm' + (selMod === k ? ' on' : '');
+b.disabled = g.money < m.cost || g.ore < m.ore;
+b.innerHTML = `${m.icon}${m.n}💰${m.cost} ⛏${m.ore} ｜ ⚡${m.pw > 0 ? '+' + m.pw : m.pw} ｜ 維持${m.up}
+${m.d}`;
+b.onclick = () => { selMod = selMod === k ? null : k; scrapMode = false; update(); }; $('list').appendChild(b);
+});
+$('log').innerHTML = g.log.map(l => `${l}`).join(''); save();
+if (g.over) ask('💀 航行終了', `${g.over.msg}到達距離: ${g.maxDist}光年 / 経過: ${g.turn}ヶ月`, [['最初からやり直す', () => { g = newGame(); selMod = null; scrapMode = false; update(); }]]);
+}
+const cv = $('cv'), ok = R.init(cv);
+function resize() { const r = $('view').getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.6); if (ok && r.width > 1 && r.height > 1) R.size(Math.round(r.width * d), Math.round(r.height * d)); }
+new ResizeObserver(resize).observe($('view'));
+function frame(ms) { if (ok && !document.hidden) { resize(); R.draw(g, ms / 1000, scrapMode ? 'scrap' : selMod ? 'build' : null); } requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+const pts = new Map(); let moved = 0, pinch = 0;
+cv.addEventListener('pointerdown', e => {
+cv.setPointerCapture(e.pointerId); if (!pts.size) moved = 0; pts.set(e.pointerId, [e.clientX, e.clientY]);
+if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); moved = 99; }
+});
+cv.addEventListener('pointermove', e => {
+const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); pts.set(e.pointerId, [e.clientX, e.clientY]);
+if (pts.size === 1 && moved > 8) { R.cam.yaw -= dx * 0.006; R.cam.pitch = Math.max(0.35, Math.min(1.35, R.cam.pitch + dy * 0.005)); }
+else if (pts.size === 2) { const [a, b] = [...pts.values()]; const s = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) R.cam.zoom = Math.max(0.7, Math.min(2.2, R.cam.zoom * s / pinch)); pinch = s; }
+});
+cv.addEventListener('wheel', e => { e.preventDefault(); R.cam.zoom = Math.max(0.7, Math.min(2.2, R.cam.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
+cv.addEventListener('pointerup', e => {
+const one = pts.size === 1; pts.delete(e.pointerId); if (!one || moved > 8) return;
+const r = cv.getBoundingClientRect(), h = R.pick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (!h) return;
+const gx = Math.round(h[0]) + MID, gz = Math.round(h[1]) + MID; if (gx < 0 || gz < 0 || gx >= SIZE || gz >= SIZE) return;
+if (gx === MID && gz === MID) { g.log.unshift('ℹ️ 中央は艦橋・制御コアのため建築できません。'); update(); return; }
+const i = gz * SIZE + gx, grid = g.viewMode === 'ext' ? g.extGrid : g.intGrid;
+if (scrapMode && grid[i]) {
+const m = MODS[grid[i]];
+ask('解体しますか？', `${m.n}を解体します（鉱石が半分戻ります）。`, [['解体する', () => { g.ore += Math.floor(m.ore / 2); grid[i] = null; g.log.unshift(`🔧 ${m.n}を解体`); update(); }], ['やめる']]);
+} else if (selMod && !grid[i]) {
+const m = MODS[selMod];
+if (g.money >= m.cost && g.ore >= m.ore) { g.money -= m.cost; g.ore -= m.ore; grid[i] = selMod; g.log.unshift(`🏗️ ${m.n}を建設`); update(); }
+}
+});
+$('btn-ext').onclick = () => { g.viewMode = 'ext'; selMod = null; scrapMode = false; update(); };
+\(('btn-int').onclick = () => { g.viewMode = 'int'; selMod = null; scrapMode = false; update(); };\)('btn-map').onclick = openStarMap;
+\(('btn-next').onclick = () => { nextTurn(g); update(); };\)('btn-scrap').onclick = () => { scrapMode = !scrapMode; selMod = null; update(); };
+\(('btn-rot').onclick = () => { R.cam.yaw = 0.78; R.cam.pitch = 0.65; R.cam.zoom = 1.0; };\)('btn-help').onclick = showHelp;
+update(); if (isFirst) showHelp();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('service-worker.js');`,
+'manifest.json': { "name": "星域開拓 VOYAGER", "short_name": "星域開拓", "lang": "ja", "start_url": "./index.html", "scope": "./", "display": "standalone", "orientation": "any", "background_color": "#050914", "theme_color": "#050914", "icons": [ { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" } ] },
+'service-worker.js': const C = 'voyager-v1'; const FILES = ['./', 'index.html', 'game.js', 'ui.js', 'render.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png']; self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()))); self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('voyager-') && n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim()))); self.addEventListener('fetch', e => { if (e.request.method === 'GET') e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request))); });
+};
+document.getElementById('dl-btn').onclick = async () => {
+const zip = new JSZip();
+for (const [name, content] of Object.entries(FILES)) {
+zip.file(name, content);
+}
+const blob = await zip.generateAsync({ type: 'blob' });
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = 'voyager-pwa.zip';
+a.click();
+document.getElementById('status').textContent = '✅ voyager-pwa.zip のダウンロードを開始しました！解凍してアイコン画像（icon-180.png等）を追加すればそのまま公開できます。';
+};
+
